@@ -42,6 +42,7 @@ cvmfs_server_mount() {
 
   for name in $names; do
     is_stratum0        $name || continue
+    is_mountless       $name && continue
     is_owner_or_root   $name || { echo "Permission Denied: $name is owned by $CVMFS_USER" >&2; retval=1; continue; }
     health_check -rftq $name || { echo "Failed to mount $name"                            >&2; retval=1; continue; }
   done

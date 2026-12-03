@@ -68,9 +68,7 @@ cvmfs_server_list() {
     local health_info=""
     if [ x"$storage_type" = x"gw" ]; then
       health_info=""
-    elif is_stratum0 $name && \
-         ! is_mounted "${CVMFS_SPOOL_DIR}/rdonly" && \
-         ! is_mounted "/cvmfs/$name"; then
+    elif is_stratum0 $name && is_mountless_or_unmounted $name; then
       health_info=" - gw/mountless"
     elif ! health_check -q $name; then
       health_info=" - unhealthy"

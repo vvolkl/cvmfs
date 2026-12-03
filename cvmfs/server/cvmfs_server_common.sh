@@ -371,6 +371,34 @@ is_publishing() {
   check_lock ${CVMFS_SPOOL_DIR}/is_publishing
 }
 
+
+# checks if a repository is set up without rdonly and union mounts
+# (CVMFS_MOUNTLESS=true, set by `mkfs -P` and `connect-gw -P`)
+#
+# @param name  the repository name to be checked
+# @return      0 if the repository is mountless
+is_mountless() {
+  local name=$1
+  # server.conf does not unset it, so don't inherit it from another repository
+  CVMFS_MOUNTLESS=
+  load_repo_config $name
+  [ x"$CVMFS_MOUNTLESS" = x"true" ]
+}
+
+
+# like is_mountless, but if CVMFS_MOUNTLESS is not set at all, also treats a
+# repository with neither mount as mountless. Repositories created by `mkfs -P`
+# before CVMFS_MOUNTLESS existed do not have the parameter.
+#
+# @param name  the repository name to be checked
+# @return      0 if the repository is or looks mountless
+is_mountless_or_unmounted() {
+  local name=$1
+  is_mountless $name && return 0
+  [ x"$CVMFS_MOUNTLESS" = x"" ] || return 1
+  ! is_mounted "${CVMFS_SPOOL_DIR}/rdonly" && ! is_mounted "/cvmfs/$name"
+}
+
 # checks if a repository is currently checked out
 #
 # @param name  the repository name to be checked

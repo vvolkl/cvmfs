@@ -300,7 +300,7 @@ cvmfs_server_ingest() {
     fi
     # by the check above we are sure that there is only a tar_file to ingest or a directory to_delete
     # hence we just concatenate them with the name for the transaction
-    if ! is_mounted "/cvmfs/$name" && ! is_mounted "${CVMFS_SPOOL_DIR}/rdonly"; then
+    if is_mountless_or_unmounted $name; then
       mountless_gateway_ingest=1
       if is_checked_out $name; then
         die "Mountless gateway ingest requires a mounted publisher for checked-out repositories: unpublished checkout state such as .cvmfsdirtab is not visible through backend reads."

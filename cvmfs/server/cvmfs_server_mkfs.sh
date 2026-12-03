@@ -434,6 +434,9 @@ cvmfs_server_mkfs() {
                                          "$voms_authz"          \
                                          "$auto_tag_timespan"   \
                                          "$proxy_url" || die "fail"
+  if [ $no_publisher -eq 1 ]; then
+    echo "CVMFS_MOUNTLESS=true" >> /etc/cvmfs/repositories.d/${name}/server.conf
+  fi
   echo "done"
 
   # create or import security keys and certificates

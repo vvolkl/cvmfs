@@ -1291,7 +1291,7 @@ Supported Commands:
                   [-z enable garbage collection] [-v volatile content]
                   [-Z compression algorithm (default: zlib)]
                   [-k path to existing keychain] [-p no apache config]
-                  [-P no publisher bootstrap]
+                  [-P no publisher bootstrap: no FUSE mounts, sets CVMFS_MOUNTLESS=true]
                   [-R require masterkeycard key ]
                   [-V VOMS authorization] [-X (external data)]
                   [-x proxy url]

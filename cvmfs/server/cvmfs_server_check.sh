@@ -28,17 +28,16 @@ __do_check() {
 
   # more sanity checks
   is_owner_or_root $name || die "Permission denied: Repository $name is owned by $CVMFS_USER"
-  # Skip FUSE mount health check for mountless gateway publishers.
+  # Skip FUSE mount health check for mountless repositories.
   # In mountless mode the rdonly and rw FUSE mounts are intentionally absent;
   # health_check -r would attempt to mount them (via cvmfs_suid_helper), which
   # fails in an unprivileged/no-systemd container.  The catalog integrity check
   # below reads directly from the HTTP Stratum0 URL and works without FUSE.
   local _hc_upstream_type
   _hc_upstream_type=$(get_upstream_type "$CVMFS_UPSTREAM_STORAGE")
-  if [ "x$_hc_upstream_type" = xgw ] && \
-     ! is_mounted "${CVMFS_SPOOL_DIR}/rdonly" && \
-     ! is_mounted "/cvmfs/$name"; then
-    echo "Note: mountless gateway publisher detected – skipping FUSE mount health check."
+  if is_mountless $name || \
+     { [ "x$_hc_upstream_type" = xgw ] && is_mountless_or_unmounted $name; }; then
+    echo "Note: mountless repository detected – skipping FUSE mount health check."
   else
     health_check -r $name
   fi

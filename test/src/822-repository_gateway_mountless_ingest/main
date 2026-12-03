@@ -30,6 +30,7 @@ cvmfs_run_test() {
   echo "*** check bootstrap leaves the repository unmounted"
   cat /proc/mounts | grep -e " /cvmfs/${repo} " && return 3
   cat /proc/mounts | grep -e " ${CVMFS_SPOOL_DIR}/rdonly " && return 4
+  grep -q "^CVMFS_MOUNTLESS=true$" /etc/cvmfs/repositories.d/${repo}/server.conf || return 5
 
   produce_tarball "$tarfile" || return 10
 
