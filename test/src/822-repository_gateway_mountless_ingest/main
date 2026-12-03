@@ -32,6 +32,9 @@ cvmfs_run_test() {
   cat /proc/mounts | grep -e " ${CVMFS_SPOOL_DIR}/rdonly " && return 4
   grep -q "^CVMFS_MOUNTLESS=true$" /etc/cvmfs/repositories.d/${repo}/server.conf || return 5
 
+  echo "*** health-check accepts the missing mounts"
+  cvmfs_server health-check "$repo" || return 6
+
   produce_tarball "$tarfile" || return 10
 
   echo "*** ingest tarball without a publisher mount"

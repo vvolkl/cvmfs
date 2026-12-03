@@ -1,0 +1,63 @@
+#!/bin/bash
+cvmfs_test_name="cvmfs_server health-check on a publisher"
+cvmfs_test_autofs_on_startup=false
+cvmfs_test_suites="quick"
+
+# Expects a health-check exit code and, optionally, a pattern in its output
+expect_health() {
+  local expected_rc=$1
+  local pattern="$2"
+
+  local output
+  local rc=0
+  output="$(cvmfs_server health-check $CVMFS_TEST_REPO 2>&1)" || rc=$?
+  echo "$output"
+  if [ $rc -ne $expected_rc ]; then
+    echo "health-check returned $rc, expected $expected_rc"
+    return 1
+  fi
+  if [ "x$pattern" != "x" ] && ! echo "$output" | grep -q -- "$pattern"; then
+    echo "health-check output does not match '$pattern'"
+    return 1
+  fi
+  return 0
+}
+
+cvmfs_run_test() {
+  local logfile=$1
+
+  echo "*** create a fresh repository named $CVMFS_TEST_REPO with user $CVMFS_TEST_USER"
+  create_empty_repo $CVMFS_TEST_REPO $CVMFS_TEST_USER || return $?
+  load_repo_config $CVMFS_TEST_REPO
+
+  echo "*** a freshly created repository is healthy"
+  expect_health 0 "^OK$" || return 10
+
+  echo "*** an open transaction is healthy"
+  start_transaction $CVMFS_TEST_REPO || return 20
+  expect_health 0 "^OK$" || return 21
+  abort_transaction $CVMFS_TEST_REPO || return 22
+
+  echo "*** a missing union mount is an error"
+  sudo umount /cvmfs/$CVMFS_TEST_REPO || return 30
+  expect_health 2 "/cvmfs/$CVMFS_TEST_REPO is not mounted" || return 31
+
+  echo "*** health-check does not repair anything"
+  grep -q " /cvmfs/$CVMFS_TEST_REPO " /proc/mounts && return 32
+
+  echo "*** without any mount, health-check points at CVMFS_MOUNTLESS"
+  sudo umount ${CVMFS_SPOOL_DIR}/rdonly || return 40
+  expect_health 2 "set CVMFS_MOUNTLESS=true" || return 41
+
+  echo "*** repair the mounts"
+  cvmfs_server mount $CVMFS_TEST_REPO || return 50
+  expect_health 0 "^OK$" || return 51
+
+  echo "*** a mountless repository must not be mounted"
+  echo "CVMFS_MOUNTLESS=true" | sudo tee -a /etc/cvmfs/repositories.d/$CVMFS_TEST_REPO/server.conf
+  expect_health 1 "mounted although CVMFS_MOUNTLESS=true" || return 60
+  sudo sed -i -e '/^CVMFS_MOUNTLESS=/d' /etc/cvmfs/repositories.d/$CVMFS_TEST_REPO/server.conf
+  expect_health 0 "^OK$" || return 61
+
+  return 0
+}

@@ -1242,7 +1242,7 @@ is_subcommand() {
     skeleton migrate list-catalogs diff checkout update-geodb gc catalog-chown      \
     eliminate-hardlinks eliminate-bulk-hashes fix-stats update-info update-repoinfo \
     mount fix-permissions masterkeycard ingest ingestsql overlay merge-stats print-stats \
-    refresh-lease"
+    refresh-lease health-check"
 
   for possible_command in $supported_commands; do
     if [ x"$possible_command" = x"$subcommand" ]; then
@@ -1423,6 +1423,11 @@ Supported Commands:
                   Do snapshot on all active replica repositories
   mount           [-a | <fully qualified name>]
                   Mount repositories in /cvmfs, for instance after reboot
+  health-check    [<fully qualified name> ...]
+                  Check mounts, disk space, keys, whitelist, gateway and
+                  capabilities without changing anything (default: all
+                  repositories). Exits with 0 if OK, 1 on warnings and 2 on
+                  errors
   migrate         <fully qualified name>
                   Migrates a repository to the current version of CernVM-FS
   catalog-chown   <-u uid map file> <-g gid map file> <fully qualified name>
